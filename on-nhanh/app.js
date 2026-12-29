@@ -113,6 +113,7 @@ $('search').onclick=()=>{
  $('find').oninput=()=>{let q=norm($('find').value.trim());$('hits').innerHTML=sections.filter(s=>norm([s.t,s.j,s.p,s.e,s.orig,units[s.unit].t].join(' ')).includes(q)).map(entry).join('')||'<p>Không có mục phù hợp.</p>'};$('find').oninput();$('find').focus()
 };
 function film(i){
+ if(location.hostname.endsWith('github.io')){window.open('https://www.youtube.com/watch?v=iKQF411Hr70&t='+sections[i].a+'s','_blank','noopener');return}
  const s=sections[i],src='../video/ap.mp4#t='+s.a+','+s.b;
  modal(s.t,'<video id="film" src="'+src+'" autoplay controls playsinline></video><div class="spread"><span>'+time(s.a)+' – '+time(s.b)+'</span><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=iKQF411Hr70&amp;t='+s.a+'s">Xem trên YouTube</a></div><p id="fail" hidden>Không mở được video cục bộ. Bạn có thể dùng liên kết YouTube bên trên.</p>','wide');
  const v=$('film');v.onerror=()=>{$('fail').hidden=false};v.onloadedmetadata=()=>{if(v.currentTime<s.a-1)v.currentTime=s.a};v.ontimeupdate=()=>{if(v.currentTime>=s.b&&!v.paused)v.pause()}
@@ -124,7 +125,7 @@ document.addEventListener('click',e=>{
  if(d.link!=null)go(sections[+d.link].unit,+d.link);
  if(d.jump!=null)$('s'+d.jump).scrollIntoView({behavior:'smooth'});
  if(d.mark!=null){let i=d.mark;if(state.saved[i])delete state.saved[i];else state.saved[i]=1;save();btn.innerHTML=icon('saved',!!state.saved[i]);btn.setAttribute('aria-pressed',!!state.saved[i]);btn.title=state.saved[i]?'Đã lưu':'Lưu để đọc lại'}
- if(d.zoom!=null){let s=sections[+d.zoom];modal(s.t,'<img src="slides/'+s.i+'.jpg" alt="'+esc(s.orig)+'"><div class="spread"><span>'+s.j+'</span><button class="btn primary" data-play="'+s.i+'">'+icon('play',true)+time(s.a)+'</button></div>','wide')}
+ if(d.zoom!=null){let s=sections[+d.zoom];modal(s.t,'<div class="zoom" onclick="this.classList.toggle(\'big\')"><img src="slides/'+s.i+'.jpg" alt="'+esc(s.orig)+'"></div><div class="spread"><span>'+s.j+'</span><button class="btn primary" data-play="'+s.i+'">'+icon('play',true)+time(s.a)+'</button></div>','wide')}
  if(d.play!=null)film(+d.play);
  if(d.cell)drawLCS(...d.cell.split(',').map(Number));
  if(d.done){if(state.done[page])delete state.done[page];else state.done[page]=1;save();sidebar();btn.classList.toggle('good',!!state.done[page]);btn.innerHTML=icon('check')+(state.done[page]?'Đã hoàn thành':'Đánh dấu đã học')}

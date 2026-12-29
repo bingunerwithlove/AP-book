@@ -2,10 +2,13 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sách học AP 応用情報</title>
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/practice.css">
+<link rel="stylesheet" href="assets/mobile.css">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Sổ tay AP">
 </head>
 <body>
 <header class="topbar">
@@ -18,6 +21,7 @@
     <a href="#cards">Flashcard</a>
     <a href="#quiz">Luyện đề</a>
   </nav>
+  <button id="sizeBtn" class="icon-btn" aria-label="Đổi cỡ chữ">Aa</button>
   <button aria-label="Đổi giao diện" id="themeBtn" class="icon-btn" aria-label="Đổi giao diện sáng/tối">◐</button>
 </header>
 <div class="layout">
@@ -31,12 +35,20 @@
   </aside>
   <main id="main" tabindex="-1"></main>
 </div>
+<div id="menuVeil"></div>
+<nav id="tabbar" aria-label="Chuyển mục">
+  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h5v-7h4v7h5V10"/></svg>Trang chủ</a>
+  <a href="#quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-9M20 12v8H4V4h10"/></svg>Luyện đề</a>
+  <a href="#cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h14v13H7zM3 16V3h14"/></svg>Flashcard</a>
+  <a href="#glossary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Thuật ngữ</a>
+  <a href="on-nhanh/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Ôn nhanh</a>
+</nav>
 <div id="videoDock" hidden>
   <div class="dock-head"><span id="videoTitle">Video bài giảng</span><button id="videoClose" class="icon-btn" aria-label="Đóng video">✕</button></div>
   <video id="video" controls preload="metadata" src="video/ap.mp4"></video>
   <p class="dock-note" id="videoNote" hidden>Không tìm thấy <code>video/ap.mp4</code>. Hãy đặt file video vào thư mục <code>video/</code>.</p>
 </div>
-<div id="lightbox" hidden><img alt=""><p></p></div>
+<div id="lightbox" hidden><button id="lbClose" aria-label="Đóng ảnh">✕</button><div class="zoom"><img alt=""></div><p></p></div>
 <script src="assets/book.js"></script>
 <script src="content/ch00.js"></script>
 <script src="content/ch01.js"></script>

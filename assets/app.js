@@ -19,6 +19,11 @@ const applyTheme = t => { document.documentElement.dataset.theme = t; store.set(
 applyTheme(store.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('#menuBtn').onclick = () => document.body.classList.toggle('menu-open');
+$('#menuVeil').onclick = () => document.body.classList.remove('menu-open');
+const isPhone = () => matchMedia('(max-width:900px)').matches;
+const applySize = n => { document.documentElement.dataset.size = n; store.set('size', n); };
+applySize(store.get('size', 0));
+$('#sizeBtn').onclick = () => applySize((+document.documentElement.dataset.size + 1) % 3);
 
 /* ---------- table of contents ---------- */
 function renderToc() {
@@ -44,6 +49,8 @@ const showVideoNote = () => { if (videoMissing()) $('#videoNote').hidden = false
 video.addEventListener('error', () => { $('#videoNote').hidden = false; });
 showVideoNote(); document.addEventListener('click', e => { if (e.target.closest('#playBtn')) setTimeout(showVideoNote, 1200); });
 function playAt(t, title) {
+  // The published site ships without the video file, so open the original lecture at the same moment.
+  if (location.hostname.endsWith('github.io') || videoMissing()) { window.open('https://www.youtube.com/watch?v=iKQF411Hr70&t=' + Math.floor(t || 0) + 's', '_blank', 'noopener'); return; }
   $('#videoDock').hidden = false; $('#videoTitle').textContent = '▶ ' + fmtTime(t) + ' · ' + title;
   const go = () => { video.currentTime = t; video.play().catch(() => {}); };
   video.readyState >= 1 ? go() : video.addEventListener('loadedmetadata', go, { once: true });
@@ -53,9 +60,13 @@ $('#videoClose').onclick = () => { video.pause(); $('#videoDock').hidden = true;
 /* ---------- lightbox ---------- */
 document.addEventListener('click', e => {
   const fig = e.target.closest('.gallery figure');
-  if (fig) { const lb = $('#lightbox'); lb.querySelector('img').src = fig.querySelector('img').src; lb.querySelector('p').textContent = fig.querySelector('figcaption')?.textContent || ''; lb.hidden = false; }
+  if (fig) { const lb = $('#lightbox'); lb.querySelector('img').src = fig.querySelector('img').src; lb.querySelector('p').textContent = fig.querySelector('figcaption')?.textContent || ''; lb.querySelector('.zoom').classList.remove('big'); lb.hidden = false; }
 });
-$('#lightbox').onclick = () => { $('#lightbox').hidden = true; };
+$('#lightbox').onclick = e => {
+  // On a phone, tapping the slide zooms it; tapping anywhere else closes it.
+  if (e.target.matches('img') && isPhone()) { const z = $('#lightbox .zoom'); z.classList.toggle('big'); return; }
+  $('#lightbox').hidden = true;
+};
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#lightbox').hidden = true; document.body.classList.remove('menu-open'); } });
 
 /* ---------- quiz widgets ---------- */
@@ -80,7 +91,7 @@ document.addEventListener('click', e => { const r = e.target.closest('.reveal > 
 /* ---------- pages ---------- */
 function setActive(hash) {
   document.querySelectorAll('#toc a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === hash));
-  document.querySelectorAll('.modes a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === hash));
+  document.querySelectorAll('.modes a,#tabbar a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === hash));
 }
 function sectionPage(s) {
   const i = sections.indexOf(s), prev = sections[i - 1], next = sections[i + 1];
@@ -91,12 +102,13 @@ function sectionPage(s) {
   const traps = (s.traps || []).length ? `<div class="box trap"><h3>⚠️ Bẫy hay gặp trong đề (ひっかけ)</h3><ul>${s.traps.map(k => `<li>${k}</li>`).join('')}</ul></div>` : '';
   const ex = s.example ? `<div class="box example"><h3>演習 · Bài tập mẫu</h3><div lang="ja" class="jpstem">${s.example.q}</div>${[102,115].includes(s.idx)?'<textarea class="jpessay" maxlength="30" lang="ja" placeholder="30字以内で入力してください"></textarea><small id="jpcount"></small>':''}<div class="reveal"><button class="btn">Xem lời giải</button><div class="answer">${s.example.a}</div></div></div>` : '';
   const quiz = (s.quiz || []).length ? `<h2>確認問題 · Tự kiểm tra</h2><div class="card">${s.quiz.map((q, k) => quizHtml(q, s.idx + ':' + k)).join('')}</div>` : '';
-  const intro = s.ch.sections[0] === s && s.ch.intro ? `<div class="box intro"><h3>📘 ${s.ch.num ? 'Chương ' + s.ch.num : 'Mở đầu'}: ${esc(s.ch.title_vi)} <span class="muted">${esc(s.ch.title_ja)}</span></h3>${s.ch.intro}</div>` : '';
+  const intro = s.ch.sections[0] === s && s.ch.intro ? `<details class="box intro" ${isPhone() ? '' : 'open'}><summary>📘 ${s.ch.num ? 'Chương ' + s.ch.num : 'Mở đầu'}: ${esc(s.ch.title_vi)} <span class="muted">${esc(s.ch.title_ja)}</span></summary>${s.ch.intro}</details>` : '';
   return `<div class="crumb">${s.ch.num ? 'Chương ' + s.ch.num + ' · ' : ''}${esc(s.ch.title_vi)}</div>${intro}
   <h1>${esc(s.title_vi)}<small>${esc(s.title_ja)}</small></h1>
   <div class="actions"><button class="btn primary" id="playBtn">▶ Xem đoạn video (${fmtTime(s.t)})</button>
   <button class="btn ${done.has(s.idx) ? 'done' : ''}" id="doneBtn">${done.has(s.idx) ? '✓ Đã học xong' : 'Đánh dấu đã học'}</button></div>
   <div class="body">${s.body || ''}</div>${key}${imgs}${terms}${traps}${ex}${quiz}
+  <button class="btn primary" id="finishBtn">${done.has(s.idx) ? '' : '✓ Đã học xong · '}${next ? 'Bài tiếp theo →' : 'Về trang chủ'}</button>
   <div class="nav-bottom">${prev ? `<a href="#s-${prev.idx}"><small>← Bài trước</small>${esc(prev.title_vi)}</a>` : '<span></span>'}${next ? `<a class="next" href="#s-${next.idx}"><small>Bài sau →</small>${esc(next.title_vi)}</a>` : ''}</div>`;
 }
 function allTerms() {
@@ -114,9 +126,9 @@ let deck = [], cardPos = 0, flipped = false;
 function cards() {
   if (!deck.length) { deck = allTerms(); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } cardPos = 0; }
   const c = deck[cardPos % deck.length]; if (!c) return '<h1>Flashcard</h1><p>Chưa có thuật ngữ.</p>';
-  return `<h1>Flashcard thuật ngữ<small>Thẻ ${cardPos % deck.length + 1}/${deck.length} · bấm thẻ để lật · phím ← → để chuyển</small></h1>
+  return `<h1>Flashcard thuật ngữ<small>Thẻ ${cardPos % deck.length + 1}/${deck.length} · bấm thẻ để lật · vuốt hoặc phím ← → để chuyển</small></h1>
   <div class="card flash" id="flash">${flipped ? `<div class="vi"><b>${esc(c.vi)}</b></div><p>${esc(c.ex)}</p><a href="#s-${c.s.idx}">→ ${esc(c.s.title_vi)}</a>` : `<div class="ja">${esc(c.ja)}</div><div class="muted">${esc(c.kana || '')}</div><p class="muted">Nghĩa là gì?</p>`}</div>
-  <div class="actions"><button class="btn" id="prevCard">← Trước</button><button class="btn primary" id="flipCard">Lật thẻ</button><button class="btn" id="nextCard">Sau →</button><button class="btn" id="shuffle">Xáo lại</button></div>`;
+  <div class="actions cardBtns"><button class="btn" id="prevCard">← Trước</button><button class="btn primary" id="flipCard">Lật thẻ</button><button class="btn" id="nextCard">Sau →</button><button class="btn" id="shuffle">Xáo lại</button></div>`;
 }
 // Offline Japanese practice. All ids match the book's existing section and question numbers.
 const kana='アイウエオ';
@@ -209,7 +221,7 @@ function sessionView(){
  <div class="choices">${q.choices.map((o,i)=>`<button lang="ja" class="pick ${locked&&i===q.answer?'hit':pick===i?(locked?'miss':'filled'):''}" data-act="pick" data-n="${i}" aria-pressed="${i===pick}" ${locked?'disabled':''}><b>${kana[i]}</b><span>${o}</span></button>`).join('')}</div>
  ${locked?explanation(q,pick)+`<a class="return" href="#s-${s.idx}">Đọc lại · ${esc(s.title_vi)}</a>`:''}
  <div class="heading bottom"><button class="btn" data-act="prev" ${pos?'':'disabled'}>Câu trước</button><button class="btn" data-act="submit">Nộp bài</button>${pos<ids.length-1?'<button class="btn primary" data-act="next">Câu tiếp</button>':(ids.length>Object.keys(picks).length?'<button class="btn primary" data-act="blank">Tìm câu trống</button>':'')}</div></section>
- <p class="muted">Dùng phím 1–4 để chọn đáp án, phím trái và phải để chuyển câu. ${deadline?'Lời giải mở sau khi nộp.':'Đánh dấu những câu cần ôn kỹ hơn.'}</p>`
+ <p class="muted"><span class="keyHint">Dùng phím 1–4 để chọn đáp án, phím trái và phải để chuyển câu. </span>${deadline?'Lời giải mở sau khi nộp.':'Đánh dấu những câu cần ôn kỹ hơn.'}</p>`
 }
 function results(){
  const {ids,picks}=session,wrong=ids.filter(k=>picks[k]!==lookup.get(k).q.answer),n=ids.length-wrong.length;
@@ -247,7 +259,7 @@ document.addEventListener('click',event=>{
  if(missing&&!confirm('Còn '+missing+' câu chưa trả lời. Bạn muốn nộp ngay?'))return;
  finish()
  }
- keep();const before=window.scrollY;route();if(act==='pick')window.scrollTo(0,before)
+ keep();const before=window.scrollY;route();if(act==='pick'){window.scrollTo(0,before);if(isPhone())$('.exam .answerJP')?.scrollIntoView({block:'nearest'})}
 });
 document.addEventListener('keydown',e=>{
  if(location.hash!=='#run'||!session||session.finished||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select'))return;
@@ -274,6 +286,7 @@ function route() {
     const s = byIdx.get(h.slice(3)); main.innerHTML = sectionPage(s);
     const essay=$('.jpessay');if(essay){essay.value=store.get('writing-'+s.idx,'');essay.oninput=()=>{store.set('writing-'+s.idx,essay.value);$('#jpcount').textContent=Array.from(essay.value).length+' / 30 ký tự'};essay.oninput()}
     $('#playBtn').onclick = () => playAt(s.t, s.title_vi);
+    $('#finishBtn').onclick = () => { done.add(s.idx); store.set('done', [...done]); const next = sections[sections.indexOf(s) + 1]; location.hash = next ? 's-' + next.idx : 'home'; };
     $('#doneBtn').onclick = () => { done.has(s.idx) ? done.delete(s.idx) : done.add(s.idx); store.set('done', [...done]); renderToc(); route(); };
     const d = document.querySelector(`#toc details[data-ch="${s.ch.num}"]`); if (d && !d.open) d.open = true;
   } else if (h === '#glossary') {
@@ -288,7 +301,7 @@ function route() {
     if(h!=='#quiz')setup={...setup,chapter:'all',group:h.slice(1)};
     main.innerHTML=landing();config();
   } else if (h==='#run'){
-    main.innerHTML=sessionView();config();if(session?.deadline&&!session.finished){countdown();ticker=setInterval(countdown,500)}
+    main.innerHTML=sessionView();config();const here=$('.steps .here');if(here){const row=here.parentElement;row.scrollLeft=here.offsetLeft-row.offsetLeft-row.clientWidth/2+here.offsetWidth/2}if(session?.deadline&&!session.finished){countdown();ticker=setInterval(countdown,500)}
 
   } else if (h.startsWith('#find=')) {
     main.innerHTML = searchPage(decodeURIComponent(h.slice(6)));
@@ -299,6 +312,13 @@ document.addEventListener('keydown', e => {
   if (location.hash !== '#cards' || e.target.matches('input,textarea')) return;
   if (e.key === 'ArrowRight') $('#nextCard')?.click(); if (e.key === 'ArrowLeft') $('#prevCard')?.click(); if (e.key === ' ') { e.preventDefault(); $('#flipCard')?.click(); }
 });
+// Swipe a flashcard sideways to change card.
+let touch = null;
+document.addEventListener('touchstart', e => { touch = e.touches.length === 1 && e.target.closest('#flash') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!touch) return; const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y; touch = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) $(dx < 0 ? '#nextCard' : '#prevCard')?.click();
+}, { passive: true });
 let searchTimer;
 $('#search').addEventListener('input', e => { clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => { if(v.length>=1)location.hash='#find='+encodeURIComponent(v);else if(location.hash.startsWith('#find='))location.hash='home'; }, 350); });
 window.addEventListener('hashchange', route);
